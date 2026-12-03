@@ -1,46 +1,27 @@
-local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
+-- ==========================================
+-- ADRIEAN HUB (KAVO UI)
+-- ==========================================
 
-local Window = Fluent:CreateWindow({
-    Title = "AdrieanHub",
-    SubTitle = "Premium Steal An Egg",
-    TabWidth = 140, -- Dikecilkan sikit untuk phone
-    Size = UDim2.fromOffset(450, 350), -- Saiz skrin dikecilkan
-    Acrylic = true, 
-    Theme = "Dark",
-    MinimizeKey = Enum.KeyCode.RightControl
-})
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
+local Window = Library.CreateLib("AdrieanHub", "DarkTheme")
 
-local Tabs = {
-    Steal = Window:AddTab({ Title = "Steal", Icon = "hand" }),
-    Farm = Window:AddTab({ Title = "Farm", Icon = "activity" })
-}
+local StealTab = Window:NewTab("Steal")
+local StealSection = StealTab:NewSection("Auto Steal")
 
--- TAB STEAL
-local AutoSteal = Tabs.Steal:AddToggle("AutoSteal", {
-    Title = "Auto Steal Egg",
-    Default = false,
-    Flag = "autosteal"
-})
-
-AutoSteal:OnChanged(function(Value)
-    _G.AdrieanAutoSteal = Value
-    if Value then
-        Fluent:Notify({ Title = "AdrieanHub", Content = "Auto Steal ON", Duration = 3 })
-        
+StealSection:NewToggle("Auto Steal Egg", "Automatik curi telur", function(state)
+    _G.AdrieanAutoSteal = state
+    if state then
         task.spawn(function()
             while _G.AdrieanAutoSteal do
-                task.wait(0.1) 
+                task.wait(0.1)
                 local player = game.Players.LocalPlayer
                 local char = player.Character
-                
                 if char and char:FindFirstChild("HumanoidRootPart") then
                     for _, obj in pairs(workspace:GetDescendants()) do
                         if obj:IsA("BasePart") and obj.Name:lower():find("egg") then
                             char.HumanoidRootPart.CFrame = obj.CFrame
-                            
-                            -- Cari Remote Event
                             for _, v in pairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
-                                if v:IsA("RemoteEvent") and (v.Name:lower():find("steal") or v.Name:lower():find("grab") or v.Name:lower():find("egg")) then
+                                if v:IsA("RemoteEvent") and (v.Name:lower():find("steal") or v.Name:lower():find("grab")) then
                                     v:FireServer(obj)
                                 end
                             end
@@ -49,33 +30,41 @@ AutoSteal:OnChanged(function(Value)
                 end
             end
         end)
+    end
+end)
+
+local FarmTab = Window:NewTab("Farm")
+local FarmSection = FarmTab:NewSection("Player Mods")
+
+FarmSection:NewToggle("Speed Hack", "Lari laju", function(state)
+    if game.Players.LocalPlayer.Character then
+        game.Players.LocalPlayer.Character.Humanoid.WalkSpeed = state and 100 or 16
+    end
+end)
+
+local FlyTab = Window:NewTab("Fly")
+local FlySection = FlyTab:NewSection("Fly Mods")
+
+local flying = false
+local bv
+FlySection:NewToggle("Fly", "Terbang", function(state)
+    flying = state
+    if flying then
+        bv = Instance.new("BodyVelocity")
+        bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+        bv.Parent = game.Players.LocalPlayer.Character.HumanoidRootPart
+        
+        game:GetService("RunService").RenderStepped:Connect(function()
+            if flying and bv then
+                local dir = Vector3.new()
+                local UIS = game:GetService("UserInputService")
+                if UIS:IsKeyDown(Enum.KeyCode.W) then dir += workspace.Camera.CFrame.LookVector end
+                if UIS:IsKeyDown(Enum.KeyCode.S) then dir -= workspace.Camera.CFrame.LookVector end
+                if UIS:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0,1,0) end
+                bv.Velocity = dir * 50
+            end
+        end)
     else
-        Fluent:Notify({ Title = "AdrieanHub", Content = "Auto Steal OFF", Duration = 3 })
+        if bv then bv:Destroy() end
     end
 end)
-
--- TAB FARM
-local SpeedToggle = Tabs.Farm:AddToggle("SpeedHack", {
-    Title = "Speed Hack",
-    Default = false,
-    Flag = "speedhack"
-})
-
-SpeedToggle:OnChanged(function(Value)
-    local player = game.Players.LocalPlayer
-    if player.Character and player.Character:FindFirstChild("Humanoid") then
-        if Value then
-            player.Character.Humanoid.WalkSpeed = 100
-        else
-            player.Character.Humanoid.WalkSpeed = 16
-        end
-    end
-end)
-
-Fluent:Notify({
-    Title = "AdrieanHub",
-    Content = "Script dimuatkan!",
-    Duration = 5
-})
-
-Fluent:SelectTab(Tabs.Steal)
